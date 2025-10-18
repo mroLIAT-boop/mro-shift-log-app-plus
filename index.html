@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MRO Shift Log</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#111827">
+</head>
+<body>
+  <header>
+    <h1>MRO Shift Log</h1>
+    <div class="actions">
+      <button id="btn-new">New Entry</button>
+      <button id="btn-summary-pdf" title="Generate a printable Shift Summary (use Save as PDF)">Shift Summary PDF</button>
+      <button id="btn-export-csv" title="Export all logs as CSV">Export CSV</button>
+      <button id="btn-export-json" title="Export all logs as JSON">Export JSON</button>
+      <button id="btn-import-json" title="Import logs from JSON">Import JSON</button>
+      <button id="btn-install" style="display:none" title="Install as an app">Install App</button>
+      <input type="file" id="import-file" accept="application/json" style="display:none"/>
+    </div>
+  </header>
+
+  <section class="filters">
+    <div>
+      <label>Date:</label>
+      <input type="date" id="filter-date"/>
+    </div>
+    <div>
+      <label>Location:</label>
+      <select id="filter-location">
+        <option value="">All</option>
+        <option>Hangar</option>
+        <option>Workshop</option>
+        <option>MCC</option>
+        <option>Inventory</option>
+        <option>Planning</option>
+        <option>Line</option>
+      </select>
+    </div>
+    <div>
+      <label>Aircraft:</label>
+      <input type="text" id="filter-aircraft" placeholder="e.g., V2-LID, ATR42, E145"/>
+    </div>
+    <div>
+      <button id="btn-clear-filters">Clear Filters</button>
+    </div>
+  </section>
+
+  <main>
+    <table id="log-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Shift</th>
+          <th>Location</th>
+          <th>Staff on Shift</th>
+          <th>Aircraft</th>
+          <th>Job Card #</th>
+          <th>ATA</th>
+          <th>Work Completed</th>
+          <th>Work Outstanding</th>
+          <th>Safety Issues</th>
+          <th>Severity</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="log-rows"></tbody>
+    </table>
+  </main>
+
+  <dialog id="entry-dialog">
+    <form id="entry-form" method="dialog">
+      <h2 id="dialog-title">New Entry</h2>
+      <div class="grid">
+        <label for="date">Date</label>
+        <input type="date" id="date" required/>
+
+        <label for="shift">Shift</label>
+        <select id="shift" required>
+          <option value="">Select…</option>
+          <option>Day</option>
+          <option>Evening</option>
+          <option>Night</option>
+        </select>
+
+        <label for="location">Location</label>
+        <select id="location" required>
+          <option value="">Select…</option>
+          <option>Hangar</option>
+          <option>Workshop</option>
+          <option>MCC</option>
+          <option>Inventory</option>
+          <option>Planning</option>
+          <option>Line</option>
+        </select>
+
+        <label for="staffCount"># Staff on Shift</label>
+        <input type="number" id="staffCount" min="1" step="1" placeholder="e.g., 4" required/>
+
+        <label for="staffNames">Staff Names</label>
+        <input type="text" id="staffNames" placeholder="e.g., J. Doe; A. Smith"/>
+
+        <label for="aircraft">Aircraft</label>
+        <input type="text" id="aircraft" placeholder="e.g., ATR 42-500 V2-LID" required/>
+
+        <label for="jobCard">Job Card #</label>
+        <input type="text" id="jobCard" placeholder="e.g., JC-24-0157"/>
+
+        <label for="ata">ATA Chapter</label>
+        <input type="text" id="ata" placeholder="e.g., 27-10, 32-20"/>
+
+        <label for="workCompleted">Work Completed</label>
+        <textarea id="workCompleted" rows="3" placeholder="e.g., 2-year check items A1-A7 completed"></textarea>
+
+        <label for="workOutstanding">Work Outstanding</label>
+        <textarea id="workOutstanding" rows="3" placeholder="e.g., Awaiting NLG drag brace inspection"></textarea>
+
+        <label for="safetyIssues">Safety Issues</label>
+        <textarea id="safetyIssues" rows="3" placeholder="e.g., FOD in bay 2; oil spill near bay 4"></textarea>
+
+        <label for="severity">Safety Severity</label>
+        <select id="severity">
+          <option value="">None</option>
+          <option>Low</option>
+          <option>Medium</option>
+          <option>High</option>
+          <option>Critical</option>
+        </select>
+
+        <label for="attachments">Attachments (links)</label>
+        <input type="url" id="attachments" placeholder="SharePoint/Centrik link (optional)"/>
+      </div>
+
+      <menu>
+        <button value="cancel" id="btn-cancel">Cancel</button>
+        <button id="btn-save" value="default">Save</button>
+      </menu>
+      <input type="hidden" id="entryId"/>
+    </form>
+  </dialog>
+
+  <template id="row-template">
+    <tr>
+      <td class="col-date"></td>
+      <td class="col-shift"></td>
+      <td class="col-location"></td>
+      <td class="col-staff"></td>
+      <td class="col-aircraft"></td>
+      <td class="col-jobcard"></td>
+      <td class="col-ata"></td>
+      <td class="col-completed"></td>
+      <td class="col-outstanding"></td>
+      <td class="col-safety"></td>
+      <td class="col-severity"></td>
+      <td class="col-actions">
+        <button class="edit">Edit</button>
+        <button class="delete">Delete</button>
+        <button class="print">Print</button>
+      </td>
+    </tr>
+  </template>
+
+  <footer>
+    <small>Data is stored locally in your browser. For PWA install & offline use, serve these files over HTTPS or localhost so the service worker can register.</small>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js');
+      });
+    }
+  </script>
+</body>
+</html>
